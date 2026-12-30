@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking Lot — LLD Quest</title>
+<style>
+:root{
+  --paper:#F2F6FB; --panel:#FFFFFF; --panel2:#E8EFF8; --ink:#14305C; --text:#1C2B44; --muted:#56698A;
+  --line:rgba(20,48,92,.10); --rule:rgba(20,48,92,.28);
+  --accent:#E09E00; --accent-soft:rgba(224,158,0,.16); --accent-ink:#3B2A00;
+  --ok:#1C8556; --ok-soft:rgba(28,133,86,.12); --bad:#C0392B; --bad-soft:rgba(192,57,43,.10);
+  --code:#0F2747; --code-text:#DCE7F5;
+  --display:"Chakra Petch", "Trebuchet MS", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0C2140; --panel:#11305A; --panel2:#163a6a; --ink:#E7EFFA; --text:#DCE6F4; --muted:#9DB1CD;
+    --line:rgba(231,239,250,.07); --rule:rgba(231,239,250,.25);
+    --accent:#FFC53D; --accent-soft:rgba(255,197,61,.16); --accent-ink:#2A1E00;
+    --ok:#4ADE9A; --ok-soft:rgba(74,222,154,.12); --bad:#FF8A70; --bad-soft:rgba(255,138,112,.12);
+    --code:#071629; --code-text:#DCE7F5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0C2140; --panel:#11305A; --panel2:#163a6a; --ink:#E7EFFA; --text:#DCE6F4; --muted:#9DB1CD;
+  --line:rgba(231,239,250,.07); --rule:rgba(231,239,250,.25);
+  --accent:#FFC53D; --accent-soft:rgba(255,197,61,.16); --accent-ink:#2A1E00;
+  --ok:#4ADE9A; --ok-soft:rgba(74,222,154,.12); --bad:#FF8A70; --bad-soft:rgba(255,138,112,.12);
+  --code:#071629; --code-text:#DCE7F5;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
+body{
+  margin:0; font-family:var(--body); color:var(--text); background-color:var(--paper);
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size:24px 24px; line-height:1.55; font-size:16px; min-height:100vh;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);color:var(--ink);line-height:1.15;margin:0}
+code,pre{font-family:var(--mono)}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:2px solid var(--ink)}
+.bar-in{max-width:1080px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:700;font-size:20px;color:var(--ink);background:none;border:0;padding:0;letter-spacing:.5px}
+.brand span{display:inline-block;border:2px solid var(--ink);padding:0 6px;margin-right:6px}
+.rank{flex:1;min-width:200px;display:flex;align-items:center;gap:10px}
+.rank-name{font-family:var(--display);font-weight:600;color:var(--ink);white-space:nowrap}
+.xpbar{flex:1;height:12px;border:2px solid var(--ink);background:var(--panel2);position:relative;min-width:90px}
+.xpbar i{position:absolute;inset:0 auto 0 0;background:var(--accent);transition:width .5s ease}
+.xpnum{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.chips{display:flex;gap:8px}
+.chip{border:2px solid var(--ink);padding:2px 10px;font-weight:600;font-size:14px;background:var(--panel);white-space:nowrap}
+.chip.hot{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+main{max-width:1080px;margin:0 auto;padding:28px 18px 80px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center;margin-bottom:44px}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:700;letter-spacing:-.5px}
+.hero p{font-size:18px;color:var(--muted);max-width:56ch;margin:14px 0 22px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:10px 18px;font-weight:600;font-family:var(--display);font-size:16px}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--accent)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.amber{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.prompt-card{border:2px dashed var(--rule);background:var(--panel);padding:18px 20px;font-family:var(--mono);font-size:14px;color:var(--text)}
+.prompt-card .who{color:var(--muted);display:block;margin-bottom:6px}
+.prompt-card .type{color:var(--ink);font-weight:500}
+.caret{display:inline-block;width:8px;height:16px;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 16px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.sec-h h2{font-size:26px}
+.sec-h p{margin:0;color:var(--muted);font-size:14px}
+
+/* mission map as UML classes */
+.map{display:flex;flex-direction:column;align-items:stretch;margin-bottom:52px}
+.uml-wrap{display:flex;flex-direction:column;align-items:center}
+.uml-wrap:nth-child(odd){align-items:flex-start}
+.uml-wrap:nth-child(even){align-items:flex-end}
+.link{height:34px;border-left:2px dashed var(--rule);margin:0 auto}
+.uml{width:min(520px,100%);background:var(--panel);border:2px solid var(--ink);text-align:left;padding:0;display:block;position:relative}
+.uml:not(:disabled):hover{box-shadow:6px 6px 0 var(--accent);transform:translate(-3px,-3px)}
+.uml:disabled{cursor:not-allowed}
+.uml.locked{opacity:.55;border-style:dashed}
+.uml-head{padding:10px 14px;border-bottom:2px solid var(--ink);text-align:center}
+.stereo{font-family:var(--mono);font-size:13px;color:var(--muted);display:block}
+.uml-head b{font-family:var(--display);font-size:22px;color:var(--ink)}
+.uml-sec{padding:8px 14px;font-family:var(--mono);font-size:13.5px;border-bottom:1px solid var(--rule);color:var(--text)}
+.uml-sec:last-child{border-bottom:0;display:flex;justify-content:space-between;align-items:center}
+.uml-sec div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stars{font-size:18px;letter-spacing:2px;color:var(--accent)}
+.stars .off{color:var(--rule)}
+.tagline{font-family:var(--body);color:var(--muted);font-size:14px;white-space:normal!important}
+
+/* playbook */
+.playbook{list-style:none;margin:0 0 52px;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0;border:2px solid var(--ink);background:var(--panel)}
+.playbook li{counter-increment:s;padding:16px 16px 18px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);position:relative}
+.playbook li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:30px;color:var(--accent);line-height:1}
+.playbook h3{font-size:18px;margin:6px 0 4px}
+.playbook p{margin:0;font-size:14.5px;color:var(--text)}
+.playbook .min{position:absolute;top:14px;right:14px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+/* badges */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:28px}
+.badge{display:flex;gap:12px;align-items:center;border:2px solid var(--ink);background:var(--panel);padding:12px}
+.badge .ic{font-size:26px;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--accent);background:var(--accent-soft);flex:none}
+.badge.off{border-style:dashed;opacity:.5}
+.badge.off .ic{filter:grayscale(1);border-color:var(--rule);background:transparent}
+.badge b{display:block;font-family:var(--display);color:var(--ink)}
+.badge small{color:var(--muted);font-size:13px;line-height:1.35;display:block}
+.reset{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:0}
+
+/* mission view */
+.m-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.back{background:none;border:2px solid var(--ink);padding:6px 12px;font-weight:600}
+.m-top h1{font-size:clamp(24px,3.4vw,34px)}
+.m-prompt{font-family:var(--mono);font-size:14px;color:var(--muted);margin:0 0 18px}
+.rail-scroll{overflow-x:auto;margin-bottom:20px;padding-bottom:4px}
+.rail{display:flex;min-width:640px;list-style:none;margin:0;padding:0}
+.rail li{flex:1;position:relative;text-align:center;font-size:12.5px;color:var(--muted);padding-top:34px}
+.rail li::before{content:"";position:absolute;top:13px;left:0;right:0;height:2px;background:var(--rule)}
+.rail li:first-child::before{left:50%}
+.rail li:last-child::before{right:50%}
+.rail .dot{position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:28px;border:2px solid var(--rule);background:var(--panel);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:13px;color:var(--muted);z-index:1}
+.rail li.done .dot{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.rail li.done.perfect .dot{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rail li.now .dot{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 4px var(--accent-soft)}
+.rail li.now{color:var(--ink);font-weight:600}
+
+.stage{background:var(--panel);border:2px solid var(--ink);box-shadow:8px 8px 0 var(--panel2)}
+.stage-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.stage-h h2{font-size:22px}
+.xp-tag{font-family:var(--mono);font-size:13px;border:2px solid var(--accent);padding:2px 8px;color:var(--ink);background:var(--accent-soft)}
+.stage-b{padding:20px}
+.concept{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;margin-bottom:18px;max-width:78ch}
+.concept b{font-family:var(--display);color:var(--ink)}
+.concept p{margin:4px 0 0}
+.q{font-size:18px;font-weight:600;color:var(--ink);margin:0 0 14px;max-width:70ch}
+.hint{border:2px dashed var(--rule);padding:10px 14px;margin:0 0 14px;font-size:15px;max-width:78ch}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.opt{border:2px solid var(--rule);background:var(--paper);padding:12px 14px;text-align:left;display:flex;gap:10px;align-items:flex-start;min-height:52px}
+.opt .box{flex:none;width:20px;height:20px;border:2px solid var(--ink);margin-top:2px;display:grid;place-items:center;font-size:13px;font-weight:700}
+.opt[aria-pressed="true"]{border-color:var(--ink);background:var(--panel2)}
+.opt[aria-pressed="true"] .box{background:var(--ink);color:var(--paper)}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.bad{border-color:var(--bad);background:var(--bad-soft)}
+.opt.miss{border-color:var(--ok);border-style:dashed}
+.opt .why{display:block;font-size:13.5px;color:var(--muted);margin-top:4px}
+.opt.locked{cursor:default}
+
+.cls{display:flex;flex-direction:column;gap:10px}
+.cls-row{display:flex;gap:12px;align-items:center;justify-content:space-between;border:2px solid var(--rule);background:var(--paper);padding:10px 12px;flex-wrap:wrap}
+.cls-row.ok{border-color:var(--ok);background:var(--ok-soft)}
+.cls-row.bad{border-color:var(--bad);background:var(--bad-soft)}
+.cls-row .t{font-weight:500;flex:1;min-width:200px}
+.cls-row .fix{display:block;font-size:13px;color:var(--bad);font-weight:600}
+.seg{display:flex;border:2px solid var(--ink)}
+.seg button{border:0;border-right:2px solid var(--ink);background:var(--panel);padding:6px 12px;font-size:14px;font-weight:500}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+.ord{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ord h3{font-size:15px;color:var(--muted);font-family:var(--body);font-weight:600;margin-bottom:8px}
+.pool,.seq{display:flex;flex-direction:column;gap:8px;min-height:120px;padding:10px;border:2px dashed var(--rule)}
+.seq{counter-reset:o;border-style:solid;border-color:var(--ink);background:var(--paper)}
+.tile{border:2px solid var(--ink);background:var(--panel);padding:8px 12px;text-align:left;font-size:15px}
+.seq .tile{counter-increment:o;display:flex;gap:10px}
+.seq .tile::before{content:counter(o);font-family:var(--display);font-weight:700;color:var(--accent)}
+.tile.ok{border-color:var(--ok);background:var(--ok-soft)}
+.tile.bad{border-color:var(--bad);background:var(--bad-soft)}
+.empty{color:var(--muted);font-size:14px;padding:8px}
+
+.qz{display:flex;flex-direction:column;gap:22px}
+.qz-item p{margin:0 0 8px;font-weight:600;color:var(--ink);max-width:72ch}
+.qz-item .opts{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.qz-item .opt .box{border-radius:50%}
+.qz-why{margin:8px 0 0;font-size:14.5px;color:var(--text);border-left:3px solid var(--rule);padding-left:10px;max-width:78ch}
+
+pre.code{background:var(--code);color:var(--code-text);padding:16px 18px;overflow-x:auto;font-size:13.5px;line-height:1.6;margin:0 0 16px;border:2px solid var(--ink)}
+.code .kw{color:#FFC53D}
+.code .cm{color:#7FA3CF;font-style:italic}
+.code .ty{color:#7EE0B5}
+.notes{margin:0;padding-left:20px;max-width:78ch}
+.notes li{margin-bottom:6px}
+
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--rule)}
+.actions .sp{flex:1}
+.msg{color:var(--bad);font-weight:600;font-size:14px}
+.fb{margin-top:18px;border:2px solid var(--ink);padding:14px 16px;display:flex;gap:14px;align-items:flex-start;max-width:820px}
+.fb.good{border-color:var(--ok);background:var(--ok-soft)}
+.fb.mid{border-color:var(--accent);background:var(--accent-soft)}
+.fb.low{border-color:var(--bad);background:var(--bad-soft)}
+.fb .big{font-family:var(--display);font-weight:700;font-size:26px;color:var(--ink);white-space:nowrap}
+.fb p{margin:0}
+.fb .ttl{font-weight:700;color:var(--ink)}
+
+/* finish */
+.finish{background:var(--panel);border:2px solid var(--ink);padding:34px 24px;text-align:center;box-shadow:8px 8px 0 var(--accent)}
+.finish h1{font-size:clamp(28px,4vw,40px)}
+.finish .stars{font-size:46px;margin:14px 0}
+.finish .row{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:10px 0 22px}
+.finish .row div{font-family:var(--mono);color:var(--muted);font-size:14px}
+.finish .row b{display:block;font-family:var(--display);font-size:28px;color:var(--ink)}
+.finish .acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.new-badges{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:0 0 22px}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(140%);background:var(--ink);color:var(--paper);padding:12px 18px;border:2px solid var(--accent);font-weight:600;z-index:20;transition:transform .35s ease;max-width:90vw}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:30;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}
+.fade{animation:fadein .3s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .uml-wrap:nth-child(odd),.uml-wrap:nth-child(even){align-items:center}
+  .ord{grid-template-columns:1fr}
+  .stage-b{padding:16px}
+  .rank{order:3;flex-basis:100%}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+  .confetti{display:none}
+}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 60px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.score{font-family:var(--mono);border:2px solid var(--ink);background:var(--panel);padding:4px 10px}
+table.rub{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--panel)}
+.rub th,.rub td{border:1px solid var(--rule);padding:7px 9px;text-align:left;vertical-align:top}
+.rub td.n,.rub th.n{text-align:right;white-space:nowrap;font-family:var(--mono)}
+details.rubbox{margin:0 0 18px}
+details.rubbox summary{cursor:pointer;font-weight:600;color:var(--ink);margin-bottom:8px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:2px solid var(--rule);background:var(--panel);padding:4px 10px;font-size:13.5px}
+.tabs button[aria-current="step"]{border-color:var(--accent);font-weight:700}
+.tabs button.done{border-color:var(--ink)}
+.tabs button:disabled{opacity:.45;cursor:default}
+.ro{border:2px dashed var(--rule);padding:8px 12px;margin-bottom:12px}
+input.blank{font:inherit;background:#fff;color:#14305C;border:2px solid var(--accent);padding:0 6px;max-width:100%}
+input.blank.ok{border-color:var(--ok);background:#d9f5e7}
+input.blank.bad{border-color:var(--bad);background:#fde3de}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><h1 id="title"></h1><span class="score" id="score"></span></div>
+  <p class="m-prompt" id="prompt"></p>
+  <div id="app">Loading…</div>
+</main>
+<script>
+"use strict";
+/*
+  Newton embed, version 1. Client-evaluated, per the Newton Game Integration Contract v1.3.
+
+  Score (fixed meaning, never change it; ship /v2/ instead):
+    test_cases_passed     = marks earned so far, the sum over submitted steps (0-100).
+                            Steps can be submitted only once, so it never goes down.
+    test_cases_total      = 100
+    all_test_cases_passed = true only when every step is submitted with full marks.
+  client_test_run: true is sent only on a "Submit step" or "Submit answers" click.
+*/
+
+/* Trusted parent origins: any https *.newtonschool.co host. Confirm with the Newton platform team. */
+const NEWTON_HOST_SUFFIXES = ["newtonschool.co"];
+const DEFAULT_NEWTON_ORIGIN = "https://my.newtonschool.co";
+function isNewtonOrigin(o){
+  try{
+    const u = new URL(o);
+    // Local testing only: when this page is itself served from localhost, trust localhost parents.
+    const local = h => h==="localhost" || h==="127.0.0.1";
+    if(local(location.hostname) && local(u.hostname)) return true;
+    return u.protocol==="https:" && NEWTON_HOST_SUFFIXES.some(s => u.hostname===s || u.hostname.endsWith("."+s));
+  }catch(e){ return false; }
+}
+const Q = {"id":"parking","title":"Parking Lot","prompt":"Design a parking lot system.","criteria":["Scopes floors, vehicle and spot types, pricing, gates and EV spots","Separates features from qualities such as no double assignment","Identifies lot, floor, spot, vehicle, ticket, gates and pricing","Tells inheritance, ownership and dependency apart","Uses Strategy for fees, Singleton and Observer where they fit","Assigns spots atomically and handles a lost ticket","Completes the key lines and explains the design choices in the code"],"stages":[{"type":"multi","learn":"A one-line prompt hides a dozen decisions. Good clarifying questions change your design; bad ones are about visuals, vendors or infrastructure, which belong to UI or high-level design.","q":"Which questions are worth asking the interviewer? Select all that apply.","hint":"Ask yourself: would the answer change which classes or methods I write?","options":[{"t":"Does the lot have multiple floors?","ok":true,"why":"Decides whether you need a Floor class between ParkingLot and ParkingSpot."},{"t":"Which vehicle types and spot sizes exist?","ok":true,"why":"Drives the Vehicle hierarchy and the spot-fitting rule."},{"t":"How is the fee calculated: hourly, flat, or by vehicle type?","ok":true,"why":"Tells you pricing varies, which hints at a Strategy."},{"t":"Are there multiple entry and exit gates?","ok":true,"why":"Multiple gates means concurrent spot assignment, so you need locking."},{"t":"What colour should the printed ticket be?","ok":false,"why":"Visual detail; no class or method changes."},{"t":"Should we use MySQL or MongoDB?","ok":false,"why":"Storage choice is high-level design. In LLD you model objects first."},{"t":"Do some spots have EV charging?","ok":true,"why":"Good extension question: shows you plan for new spot types."}]},{"type":"classify","buckets":["Functional","Non-functional"],"learn":"Functional requirements are features a user can see. Non-functional requirements are qualities: consistency, extensibility, performance, availability.","q":"Sort each requirement.","hint":"If a user could click a button for it, it's functional.","items":[{"t":"Issue a ticket when a vehicle enters","b":0},{"t":"Assign the nearest free spot that fits the vehicle","b":0},{"t":"Calculate the fee at exit","b":0},{"t":"Two vehicles must never be assigned the same spot","b":1},{"t":"Adding a new vehicle type shouldn't require editing existing classes","b":1},{"t":"Show free spots per floor on a display board","b":0}]},{"type":"multi","learn":"Nouns with their own state and behaviour become classes. Pure verbs become methods; descriptors become enums or fields.","q":"Which of these should be classes (or interfaces) in your design?","hint":"Seven are real entities. Look for things that hold data or make decisions.","options":[{"t":"ParkingLot","ok":true,"why":"The root object that owns floors and gates."},{"t":"Floor","ok":true,"why":"Holds spots and a display board."},{"t":"ParkingSpot","ok":true,"why":"Has a size and an occupied/free state."},{"t":"Vehicle","ok":true,"why":"Abstract base for Car, Bike, Truck."},{"t":"Ticket","ok":true,"why":"Links vehicle, spot and entry time."},{"t":"EntryGate / ExitGate","ok":true,"why":"Where park() and unpark() requests start."},{"t":"PricingStrategy","ok":true,"why":"Interface so fee rules can change."},{"t":"Parking","ok":false,"why":"It's an action, so it becomes a method: park()."},{"t":"Asphalt","ok":false,"why":"Physical detail with no behaviour in the software."}]},{"type":"classify","buckets":["Is-a","Has-a","Uses"],"learn":"Is-a is inheritance (Car extends Vehicle). Has-a is ownership; the part lives inside the whole (Floor has ParkingSpots). Uses is a dependency passed in or called (ExitGate uses PricingStrategy).","q":"Pick the relationship for each pair.","hint":"Ask: could I say “A is a kind of B”? If not, does A own B, or just call it?","items":[{"t":"Car → Vehicle","b":0},{"t":"ParkingLot → Floor","b":1},{"t":"Floor → ParkingSpot","b":1},{"t":"ExitGate → PricingStrategy","b":2},{"t":"Truck → Vehicle","b":0},{"t":"Ticket → ParkingSpot","b":1}]},{"type":"quiz","learn":"A pattern earns its place when it removes a growing if-else chain or hidden coupling. Name the pattern, then say what problem it solves.","q":"Choose the best design choice for each scenario.","hint":"One of these is about swapping algorithms; the other is about having exactly one object.","qs":[{"q":"Fees differ: hourly for cars, flat for bikes, double on weekends. More rules are coming.","opts":["Strategy","Observer","Decorator","Builder"],"a":0,"why":"Each rule becomes a PricingStrategy class. The ExitGate calls fee() without knowing which rule it holds."},{"q":"The whole system should have exactly one ParkingLot object that every gate shares.","opts":["Factory","Singleton","Adapter","Prototype"],"a":1,"why":"Singleton gives one shared instance. Mention the trade-off: harder to unit test, so inject it where you can."},{"q":"The display board on each floor should refresh whenever a spot is taken or freed.","opts":["Observer","State","Command","Composite"],"a":0,"why":"The board subscribes to spot changes. Spots don't need to know what boards exist."}]},{"type":"quiz","learn":"Interviewers push on the moments where two things happen at once, or where reality breaks your happy path.","q":"How would you handle these?","hint":"Think about the smallest lock that keeps the data correct.","qs":[{"q":"Two entry gates try to grab the last free spot at the same instant.","opts":["Let both park; the second driver will notice","Make spot assignment atomic, e.g. synchronize per floor or compare-and-set on the spot","Restart the system","Only allow one gate to be open"],"a":1,"why":"Lock the smallest scope that guards the shared state. Per-floor locking keeps other floors fast."},{"q":"A driver loses their ticket at exit.","opts":["Let them out free","Block the exit forever","Look up the ticket by number plate, or charge a fixed lost-ticket fee","Delete their vehicle record"],"a":2,"why":"A Map from plate to active ticket solves it; a lost-ticket policy is the fallback."}]},{"type":"code","learn":"Write the skeleton in this order: enums, abstract classes, interfaces, then the orchestrating class with the main flow.","q":"Fill in the blanks in the code, then answer the questions.","code":"enum VehicleType { BIKE, CAR, TRUCK }\nenum SpotSize { SMALL, MEDIUM, LARGE }\n\n[[0]] class Vehicle { String plate; VehicleType type; }\nclass Car extends Vehicle { }\nclass Bike extends Vehicle { }\n\nclass ParkingSpot {\n    String id; SpotSize size; Vehicle parked;\n    boolean isFree() { return parked == [[1]]; }\n}\n\nclass Floor {\n    int number; List\u003cParkingSpot> spots;\n    // two gates must not take the same spot\n    [[2]] ParkingSpot assign(Vehicle v) {\n        for (ParkingSpot s : spots)\n            if (s.isFree() && fits(s, v)) { s.parked = v; return s; }\n        return null;\n    }\n}\n\ninterface PricingStrategy { double fee(Ticket t, LocalDateTime exit); }\nclass HourlyPricing [[3]] PricingStrategy { /* rate * hours */ }\n\nclass Ticket { String id; Vehicle vehicle; ParkingSpot spot; LocalDateTime entry; }\n\nclass ParkingLot {\n    private static final ParkingLot INSTANCE = new ParkingLot();\n    List\u003cFloor> floors; PricingStrategy pricing;\n\n    Ticket park(Vehicle v) {\n        for (Floor f : floors) {\n            ParkingSpot s = f.assign(v);\n            if (s != null) return new Ticket(v, s, LocalDateTime.now());\n        }\n        [[4]] new LotFullException();\n    }\n    double unpark(Ticket t) {\n        double amount = pricing.fee(t, LocalDateTime.now());\n        t.spot.parked = null;   // free the spot\n        return amount;\n    }\n}","notes":["Flow: EntryGate calls park(), which walks floors and asks each to assign() a spot atomically.","unpark() delegates the fee to the injected PricingStrategy, so new pricing never touches ParkingLot.","Next upgrade: replace the linear scan with a free-spot queue per size for O(1) assignment."],"blanks":["abstract","null","synchronized","implements","throw"],"qs":[{"q":"Why does the lock sit on Floor.assign() and not on ParkingLot.park()?","opts":["Gates wait only when they compete for the same floor","A ParkingLot method cannot be locked in Java","It makes the spot search O(1)","It stops two floors from sharing one pricing rule"],"a":0,"why":"A smaller lock scope lets other floors keep assigning."},{"q":"Weekend pricing is added. What has to change?","opts":["Add a new PricingStrategy implementation and inject it","Add an if-else inside ParkingLot.unpark()","Add a field to every Vehicle subclass","Rewrite Floor.assign() to check the day"],"a":0,"why":"unpark() depends only on the interface."},{"q":"What is still missing for ParkingLot to be a strict Singleton?","opts":["A private constructor and a public accessor","A second static instance for backup","An abstract keyword on the class","A synchronized keyword on the floors list"],"a":0,"why":"Without a private constructor anyone can create another lot."},{"q":"When does park() throw LotFullException?","opts":["After every floor fails to assign a spot","When the first floor has no fitting spot","When two gates call park() together","When the pricing strategy returns zero"],"a":0,"why":"The loop tries all floors first."},{"q":"What is the worst-case cost of finding a free spot here?","opts":["Proportional to the total number of spots","Constant, whatever the size of the lot","Proportional to the number of gates","Logarithmic in the number of spots"],"a":0,"why":"It scans floor by floor, spot by spot."}]}]};
+const STEPS = ["Clarify","Requirements","Entities","Relationships & flow","Patterns & SOLID","Edge cases & concurrency","Code"];
+const POINTS = [12,12,12,12,16,16,20];
+const TOTAL = POINTS.reduce((a,b)=>a+b,0);
+const HINT_COST = 1;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle = n => { const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const blank = () => ({v:1, question:Q.id, si:0, stages:Q.stages.map(()=>({ans:null,done:false,hint:false,points:0})), submitted:false});
+
+const framed = window.parent !== window;
+let S = blank(), hash = null, origin = null, readOnly = false, seeded = false, timer = null;
+const perms = {};
+
+/* ---------- rubric ---------- */
+function rule(st){
+  if(st.type==="multi"){ const n=st.options.filter(o=>o.ok).length; return `Select all that apply. Credit = (correct picks − wrong picks) ÷ ${n}, never below 0.`; }
+  if(st.type==="classify") return `${st.items.length} items. Each correct classification earns an equal share.`;
+  if(st.type==="order") return `${st.items.length} steps. Each pair of neighbouring steps in the correct order earns 1/${st.items.length-1} of the marks.`;
+  if(st.type==="quiz") return `${st.qs.length} scenarios. Each correct answer earns an equal share.`;
+  return `${st.blanks.length} fill-in-the-blanks and ${st.qs.length} MCQs, equal marks each. Blanks are case-sensitive.`;
+}
+function ratio(st,a){
+  if(st.type==="multi"){ let h=0,w=0; st.options.forEach((o,k)=>{ if(a.includes(k)) o.ok?h++:w++; }); return Math.max(0,h-w)/st.options.filter(o=>o.ok).length; }
+  if(st.type==="classify") return st.items.filter((it,k)=>a[k]===it.b).length/st.items.length;
+  if(st.type==="order") return a.filter((k,i)=>i>0 && k===a[i-1]+1).length/(st.items.length-1);
+  if(st.type==="quiz") return st.qs.filter((q,k)=>a[k]===q.a).length/st.qs.length;
+  if(st.type==="code") return (st.blanks.filter((x,k)=>String(a?.b?.[k]??"").trim()===x).length + st.qs.filter((q,k)=>a?.q?.[k]===q.a).length)/(st.blanks.length+st.qs.length);
+  return 0;
+}
+const earned = () => S.stages.reduce((a,s)=>a+s.points,0);
+const rubricHTML = () => `<table class="rub"><thead><tr><th>Criterion</th><th>How it is scored</th><th class="n">Marks</th></tr></thead><tbody>
+${Q.stages.map((st,i)=>`<tr><td><b>${STEPS[i]}</b><br>${esc(Q.criteria[i])}</td><td>${esc(rule(st))}</td><td class="n">${S.stages[i].done&&POINTS[i]?S.stages[i].points+" / ":""}${POINTS[i]}</td></tr>`).join("")}
+<tr><td><b>Total</b></td><td>Opening a hint costs ${HINT_COST} mark on that step. Each step can be submitted once.</td><td class="n">${earned()} / ${TOTAL}</td></tr></tbody></table>`;
+
+/* ---------- Newton protocol ---------- */
+function payload(run){
+  const p = Object.assign({}, S, {
+    test_cases_passed: earned(), test_cases_total: TOTAL, all_test_cases_passed: earned()===TOTAL
+  });
+  if(hash) p.playgroundHash = hash;
+  if(run) p.client_test_run = true;
+  return p;
+}
+function save(run){
+  clearTimeout(timer); timer = null;
+  if(readOnly) return;
+  if(framed){
+    if(seeded && origin) window.parent.postMessage(JSON.stringify(payload(run)), origin);
+  } else {
+    try{ localStorage.setItem("lld-"+Q.id, JSON.stringify(S)); }catch(e){}
+  }
+}
+function autosave(){ if(!timer) timer = setTimeout(()=>save(false), 5000); }
+
+/* Replace state wholesale; anything missing or malformed means fresh. */
+function hydrate(d){
+  const f = blank();
+  if(d && d.question===Q.id && Array.isArray(d.stages) && d.stages.length===f.stages.length){
+    f.stages = d.stages.map(s=>({ans:s.ans ?? null, done:!!s.done, hint:!!s.hint, points:0}));
+    f.stages.forEach((s,i)=>{ if(s.done && POINTS[i]) s.points = score(i,s); });
+    f.si = Math.min(Math.max(0, d.si|0), f.stages.length-1);
+    f.submitted = !!d.submitted;
+  }
+  S = f;
+}
+function score(i,s){ return Math.max(0, Math.floor(ratio(Q.stages[i], s.ans) * POINTS[i] + 1e-9) - (s.hint?HINT_COST:0)); }
+
+window.addEventListener("message", e=>{
+  if(e.source!==window.parent || !isNewtonOrigin(e.origin)) return;
+  if(e.data==="save"){ save(false); return; }
+  if(typeof e.data!=="string") return;
+  let d; try{ d = JSON.parse(e.data); }catch(x){ return; }
+  if(!d || typeof d.playgroundHash!=="string") return;   // not a seed
+  origin = e.origin; hash = d.playgroundHash; readOnly = d.read_only===true;
+  if(!seeded){ hydrate(d); seeded = true; }   // later seeds only refresh read_only; reset reloads the page
+  render();
+});
+window.addEventListener("pagehide", ()=>{ if(timer) save(false); });
+window.addEventListener("keydown", e=>{ if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); save(false); } });
+
+/* ---------- UI ---------- */
+function empty(st){ if(st.type==="code") return {b:{},q:{}}; return st.type==="multi"||st.type==="order" ? [] : {}; }
+function perm(key,n){ return perms[key] || (perms[key]=shuffle(n)); }
+function complete(st,a){
+  if(st.type==="multi") return a.length>0;
+  if(st.type==="classify") return Object.keys(a).length===st.items.length;
+  if(st.type==="order") return a.length===st.items.length;
+  if(st.type==="quiz") return Object.keys(a).length===st.qs.length;
+  return st.blanks.every((x,k)=>String(a.b[k]??"").trim()) && Object.keys(a.q).length===st.qs.length;
+}
+function body(i){
+  const st=Q.stages[i], s=S.stages[i], a=s.ans ?? empty(st), lock=s.done||readOnly, dis=lock?"disabled":"";
+  if(st.type==="multi") return `<div class="opts">${perm(i,st.options.length).map(k=>{
+    const o=st.options[k], sel=a.includes(k), c=!s.done?"":sel?(o.ok?"ok":"bad"):(o.ok?"miss":"");
+    return `<button class="opt ${c}" data-k="${k}" aria-pressed="${sel}" ${dis}><span class="box">${sel?"✓":""}</span><span>${esc(o.t)}${s.done?`<span class="why">${esc(o.why)}</span>`:""}</span></button>`;}).join("")}</div>`;
+  if(st.type==="classify") return `<div class="cls">${perm(i,st.items.length).map(k=>{
+    const it=st.items[k], good=a[k]===it.b;
+    return `<div class="cls-row ${s.done?(good?"ok":"bad"):""}"><span class="t">${esc(it.t)}${s.done&&!good?`<span class="fix">Answer: ${st.buckets[it.b]}</span>`:""}</span><div class="seg">${st.buckets.map((b,bi)=>`<button data-k="${k}" data-b="${bi}" aria-pressed="${a[k]===bi}" ${dis}>${b}</button>`).join("")}</div></div>`;}).join("")}</div>`;
+  if(st.type==="order") return `<div class="ord"><div><h3>Steps to place</h3><div class="pool">${perm(i,st.items.length).filter(k=>!a.includes(k)).map(k=>`<button class="tile" data-add="${k}" ${dis}>${esc(st.items[k])}</button>`).join("")}</div></div>
+    <div><h3>Your sequence</h3><div class="seq">${a.map((k,p)=>`<button class="tile ${s.done?(k===p?"ok":"bad"):""}" data-rm="${p}" ${dis}>${esc(st.items[k])}</button>`).join("")}</div></div></div>
+    ${s.done?`<div class="concept" style="margin-top:14px"><b>Correct order</b><ol>${st.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>`:""}`;
+  if(st.type==="quiz") return quizHTML(i,st.qs,a,s.done,dis);
+  const code=esc(st.code).replace(/\[\[(\d+)\]\]/g,(m,k)=>{
+    const v=a.b[k]??"", c=!s.done?"":String(v).trim()===st.blanks[k]?"ok":"bad";
+    return `<input class="blank ${c}" data-blank="${k}" value="${esc(v)}" aria-label="Blank ${+k+1}" placeholder="${+k+1}" size="${Math.max(12,st.blanks[k].length+2)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${dis}>`;});
+  return `<pre class="code"><code>${code}</code></pre>
+    ${s.done?`<div class="concept"><b>Blank answers</b><p>${st.blanks.map((x,k)=>`${k+1}. <code>${esc(x)}</code>`).join(" &nbsp; ")}</p></div>`:""}
+    ${quizHTML(i,st.qs,a.q,s.done,dis)}
+    ${s.done?`<ul class="notes" style="margin-top:18px">${st.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}`;
+}
+function quizHTML(i,qs,a,done,dis){
+  return `<div class="qz">${qs.map((q,qi)=>`<div class="qz-item"><p>${qi+1}. ${esc(q.q)}</p><div class="opts">${perm(i+"-"+qi,q.opts.length).map(oi=>{
+    const sel=a[qi]===oi, c=!done?"":oi===q.a?(sel?"ok":"miss"):(sel?"bad":"");
+    return `<button class="opt ${c}" data-q="${qi}" data-o="${oi}" aria-pressed="${sel}" ${dis}><span class="box">${sel?"●":""}</span><span>${esc(q.opts[oi])}</span></button>`;}).join("")}</div>${done?`<p class="qz-why">${esc(q.why)}</p>`:""}</div>`).join("")}</div>`;
+}
+function render(){
+  const i=S.si, st=Q.stages[i], s=S.stages[i], last=i===Q.stages.length-1;
+  const open = k => readOnly || k===0 || S.stages[k-1].done;
+  $("#title").textContent=Q.title; $("#prompt").textContent=`Prompt: “${Q.prompt}”`;
+  $("#score").textContent=`${earned()} / ${TOTAL} marks`;
+  const was = $("details.rubbox");
+  const rubOpen = was ? was.open : (i===0 && !s.done);
+  $("#app").innerHTML=`${readOnly?'<div class="ro">Read-only view. Answers cannot be changed.</div>':""}
+  <details class="rubbox" ${rubOpen||S.submitted?"open":""}><summary>Rubric (${TOTAL} marks)</summary>${rubricHTML()}</details>
+  <nav class="tabs">${STEPS.map((n,k)=>`<button data-go="${k}" class="${S.stages[k].done?"done":""}" ${k===i?'aria-current="step"':""} ${open(k)?"":"disabled"}>${k+1}. ${n}</button>`).join("")}</nav>
+  <section class="stage"><div class="stage-h"><h2>Step ${i+1}: ${STEPS[i]}</h2><span class="xp-tag">${POINTS[i]?POINTS[i]+" marks":"not graded"}</span></div>
+  <div class="stage-b"><div class="concept"><b>Concept</b><p>${esc(st.learn)}</p></div><p class="q">${esc(st.q)}</p>
+  ${s.hint?`<div class="hint">💡 ${esc(st.hint)}</div>`:""}<div id="body">${body(i)}</div>
+  ${s.done&&!last?`<div class="fb ${s.points===POINTS[i]?"good":"mid"}"><span class="big">${s.points} / ${POINTS[i]}</span><p>Step submitted.</p></div>`:""}
+  <div class="actions">
+    ${st.hint&&!s.done&&!readOnly?`<button class="btn ghost" id="hint" ${s.hint?"disabled":""}>Show hint (−${HINT_COST} mark)</button>`:""}
+    <span class="msg" role="alert"></span><span class="sp"></span>
+    ${!last&&!s.done&&!readOnly?'<button class="btn amber" id="check">Submit step</button>':""}
+    ${!last&&(s.done||readOnly)?'<button class="btn" id="next">Next step</button>':""}
+    ${last&&!readOnly&&!S.submitted?'<button class="btn amber" id="final">Submit answers</button>':""}
+    ${last&&S.submitted?`<b>Submitted: ${earned()} / ${TOTAL}</b>`:""}
+  </div></div></section>`;
+}
+$("#app").addEventListener("click", e=>{
+  const t=e.target.closest("button"); if(!t||t.disabled) return;
+  const i=S.si, st=Q.stages[i], s=S.stages[i];
+  if(t.dataset.go!==undefined){ S.si=+t.dataset.go; render(); return; }
+  if(t.id==="next"){ S.si++; render(); autosave(); return; }
+  if(readOnly) return;
+  if(t.id==="hint"){ s.hint=true; render(); save(false); return; }
+  if(t.id==="check"){
+    const a=s.ans ?? empty(st);
+    if(!complete(st,a)){ $(".msg").textContent="Answer every item before submitting."; return; }
+    s.ans=a; s.done=true; s.points=score(i,s); render(); save(true); return;
+  }
+  if(t.id==="final"){
+    if(!s.done){
+      const a=s.ans ?? empty(st);
+      if(!complete(st,a)){ $(".msg").textContent="Fill every blank and answer every question before submitting."; return; }
+      s.ans=a; s.done=true; s.points=score(i,s);
+    }
+    S.submitted=true; render(); save(true); return; }
+  if(s.done) return;
+  const d=t.dataset; let a=s.ans ?? empty(st);
+  if(d.add!==undefined) a=[...a,+d.add];
+  else if(d.rm!==undefined) a=a.filter((_,p)=>p!==+d.rm);
+  else if(d.b!==undefined) a={...a,[d.k]:+d.b};
+  else if(d.o!==undefined) a = st.type==="code" ? {...a,q:{...a.q,[d.q]:+d.o}} : {...a,[d.q]:+d.o};
+  else if(d.k!==undefined) a=a.includes(+d.k)?a.filter(x=>x!==+d.k):[...a,+d.k];
+  else return;
+  s.ans=a; render(); autosave();
+});
+
+$("#app").addEventListener("input", e=>{
+  const k=e.target.dataset.blank, s=S.stages[S.si];
+  if(k===undefined || s.done || readOnly) return;
+  const a=s.ans ?? empty(Q.stages[S.si]);
+  s.ans={...a,b:{...a.b,[k]:e.target.value}}; autosave();
+});
+
+if(framed){
+  // Handshake (§3.2): listener is attached above; now the bare string to the real parent origin.
+  let parentOrigin = null;
+  try{
+    if(location.ancestorOrigins && location.ancestorOrigins.length) parentOrigin = location.ancestorOrigins[0];
+    else if(document.referrer) parentOrigin = new URL(document.referrer).origin;
+  }catch(e){}
+  window.parent.postMessage("ready-event", parentOrigin && isNewtonOrigin(parentOrigin) ? parentOrigin : DEFAULT_NEWTON_ORIGIN);
+  // Newton also seeds on iframe load. If nothing trusted arrives, say so instead of hanging.
+  setTimeout(()=>{ if(!seeded) $("#app").textContent = "Couldn't connect to Newton. Reload the page; if this keeps happening, tell your instructor."; }, 8000);
+} else {
+  try{ hydrate(JSON.parse(localStorage.getItem("lld-"+Q.id))); }catch(e){}
+  render();
+}
+</script>
+</body>
+</html>
