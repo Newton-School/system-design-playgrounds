@@ -15,6 +15,11 @@ Hosted on GitHub Pages: https://newton-school.github.io/system-design-playground
 Register the URL exactly as shown, **with the trailing slash**. Without it, GitHub Pages redirects,
 and a redirect stops Newton from saving the learner's work.
 
+Other pages (not Newton questions):
+
+- SESD: Meet your instructors, a slideshow at `https://newton-school.github.io/system-design-playgrounds/sesd/instructors/`.
+  Its Edit button only saves changes in the viewer's own browser; to change the published page, edit `sesd/instructors/index.html` and push.
+
 Each page also works standalone (outside Newton).
 
 ### Score meanings
