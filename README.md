@@ -10,11 +10,22 @@ Hosted on GitHub Pages: https://newton-school.github.io/system-design-playground
 | Playground | URL to register with Newton |
 |---|---|
 | LLD: Parking Lot | `https://newton-school.github.io/system-design-playgrounds/lld/parking-lot/v1/` |
+| SESD: Riya's Space Canteen (3D) | `https://newton-school.github.io/system-design-playgrounds/sesd/space-canteen/v1/` |
 
 Register the URL exactly as shown, **with the trailing slash**. Without it, GitHub Pages redirects,
 and a redirect stops Newton from saving the learner's work.
 
-Each page also works standalone (outside Newton), saving progress to localStorage.
+Each page also works standalone (outside Newton).
+
+### Score meanings
+
+| Playground | `test_cases_passed` | `test_cases_total` | A run (`client_test_run`) is |
+|---|---|---|---|
+| Parking Lot | marks earned | 100 | a "Submit step" or "Submit answers" click |
+| Space Canteen | problems solved | 12 | landing on an A/B/C answer pad, right or wrong |
+
+Space Canteen loads three.js r128 from its own folder (`three.min.js`, MIT licence), not a CDN,
+so school and exam networks that block CDNs still load it.
 
 ## Rules for every playground
 
